@@ -1,0 +1,1099 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Futuristic Personal Finance Manager</title>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" integrity="sha512-..." crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Tesseract.js -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.1.1/dist/tesseract.min.js"></script>
+    <style>
+         :root {
+            --bg1: #020617;
+            /* near-black */
+            --glass: rgba(255, 255, 255, 0.03);
+            --accent: #00d4ff;
+            --accent-2: #2ed573;
+            --danger: #ff4757;
+            --orange: #ffa502;
+            --muted: rgba(255, 255, 255, 0.6);
+            --glass-strong: rgba(255, 255, 255, 0.04);
+            --radius: 14px;
+            --card-padding: 18px;
+        }
+        
+        * {
+            box-sizing: border-box
+        }
+        
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+            color: #e6f7ff;
+            background: linear-gradient(135deg, #00111b 0%, #001820 40%, #021025 100%);
+            -webkit-font-smoothing: antialiased
+        }
+        /* animated gradient background */
+        
+        .background {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            overflow: hidden;
+            background: linear-gradient(120deg, rgba(0, 20, 30, 1) 0%, rgba(2, 16, 37, 1) 50%, rgba(0, 8, 12, 1) 100%);
+        }
+        
+        .bg-gradient {
+            position: absolute;
+            inset: -20%;
+            background: radial-gradient(circle at 10% 10%, rgba(0, 212, 255, 0.08), transparent 8%), radial-gradient(circle at 90% 80%, rgba(46, 213, 115, 0.05), transparent 12%);
+            filter: blur(40px);
+            animation: moveBG 18s linear infinite;
+            opacity: 0.9
+        }
+        
+        @keyframes moveBG {
+            0% {
+                transform: translate3d(0, 0, 0)
+            }
+            50% {
+                transform: translate3d(6%, 2%, 0)
+            }
+            100% {
+                transform: translate3d(0, 0, 0)
+            }
+        }
+        /* subtle particle canvas */
+        
+        canvas.particles {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            opacity: 0.25
+        }
+        /* container */
+        
+        .app {
+            max-width: 1200px;
+            margin: 28px auto;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 20px;
+            align-items: start
+        }
+        
+        @media (max-width:900px) {
+            .app {
+                grid-template-columns: 1fr;
+                padding: 12px
+            }
+        }
+        /* sidebar */
+        
+        .sidebar {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+            backdrop-filter: blur(6px);
+            border-radius: 18px;
+            padding: 18px;
+            box-shadow: 0 6px 30px rgba(0, 0, 0, 0.6)
+        }
+        
+        .brand {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 12px
+        }
+        
+        .logo {
+            width: 46px;
+            height: 46px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--accent), #6ef5c4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 20px rgba(0, 212, 255, 0.08);
+            font-weight: 700
+        }
+        
+        .brand h1 {
+            font-size: 16px;
+            margin: 0
+        }
+        
+        .brand p {
+            margin: 0;
+            font-size: 12px;
+            color: var(--muted)
+        }
+        
+        .summary {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 12px
+        }
+        
+        .card {
+            padding: var(--card-padding);
+            border-radius: 12px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.02);
+            transition: transform .18s ease, box-shadow .18s ease
+        }
+        
+        .card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7)
+        }
+        
+        .card .title {
+            font-size: 12px;
+            color: var(--muted)
+        }
+        
+        .card .value {
+            font-size: 20px;
+            margin-top: 6px
+        }
+        
+        .big-total {
+            grid-column: 1/-1;
+            text-align: center;
+            padding: 20px;
+            border-radius: 14px;
+            margin-top: 14px;
+            background: linear-gradient(90deg, rgba(0, 212, 255, 0.06), rgba(46, 213, 115, 0.03));
+            box-shadow: 0 12px 40px rgba(0, 212, 255, 0.03)
+        }
+        /* account list */
+        
+        .account-list {
+            margin-top: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px
+        }
+        
+        .account-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.02);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.01), rgba(255, 255, 255, 0.005));
+            transition: transform .15s ease
+        }
+        
+        .account-item:hover {
+            transform: translateY(-6px)
+        }
+        
+        .acct-left {
+            display: flex;
+            gap: 12px;
+            align-items: center
+        }
+        
+        .acct-ico {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5)
+        }
+        
+        .acct-meta .name {
+            font-weight: 600
+        }
+        
+        .acct-meta .type {
+            font-size: 12px;
+            color: var(--muted)
+        }
+        
+        .controls {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px
+        }
+        
+        .btn {
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: none;
+            background: var(--glass-strong);
+            color: var(--muted);
+            cursor: pointer;
+            display: inline-flex;
+            gap: 8px;
+            align-items: center
+        }
+        
+        .btn.primary {
+            background: linear-gradient(90deg, var(--accent), #6ef5c4);
+            color: #001018;
+            font-weight: 700
+        }
+        
+        .btn.ghost {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.04)
+        }
+        /* main area */
+        
+        .main {
+            min-height: 80vh
+        }
+        
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px
+        }
+        
+        .search {
+            flex: 1
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 420px;
+            gap: 18px
+        }
+        
+        @media (max-width:1100px) {
+            .grid {
+                grid-template-columns: 1fr
+            }
+        }
+        
+        .panel {
+            padding: var(--card-padding);
+            border-radius: 12px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6)
+        }
+        
+        form.row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap
+        }
+        
+        .input,
+        select {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            padding: 10px;
+            border-radius: 10px;
+            color: inherit
+        }
+        
+        .input:focus,
+        select:focus {
+            outline: none;
+            box-shadow: 0 6px 30px rgba(0, 0, 0, 0.6);
+            border-color: rgba(0, 212, 255, 0.3)
+        }
+        
+        .tx-list {
+            max-height: 360px;
+            overflow: auto;
+            margin-top: 12px;
+            border-radius: 8px
+        }
+        
+        .tx {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            border-bottom: 1px dashed rgba(255, 255, 255, 0.02);
+            align-items: center
+        }
+        
+        .tx .meta {
+            display: flex;
+            gap: 10px;
+            align-items: center
+        }
+        
+        .tx .amt {
+            font-weight: 700
+        }
+        /* small screens */
+        
+        @media (max-width:600px) {
+            .account-item .acct-ico {
+                width: 40px;
+                height: 40px
+            }
+            .big-total {
+                padding: 14px
+            }
+        }
+        /* nice footer */
+        
+        footer {
+            margin-top: 22px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 13px
+        }
+        /* modal */
+        
+        .modal {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px
+        }
+        
+        .modal.show {
+            display: flex
+        }
+        
+        .modal .dialog {
+            width: 100%;
+            max-width: 720px;
+            background: linear-gradient(180deg, rgba(10, 12, 20, 0.95), rgba(6, 8, 14, 0.95));
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.03)
+        }
+        /* tiny helpers */
+        
+        .muted {
+            color: var(--muted)
+        }
+        
+        .green {
+            color: var(--accent-2)
+        }
+        
+        .red {
+            color: var(--danger)
+        }
+        
+        .orange {
+            color: var(--orange)
+        }
+        
+        a.link {
+            color: var(--accent);
+            text-decoration: none
+        }
+    </style>
+</head>
+
+<body>
+    <div class="background">
+        <div class="bg-gradient"></div>
+    </div>
+    <canvas class="particles" id="particles"></canvas>
+
+    <div class="app">
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="logo"><i class="fa-solid fa-wallet"></i></div>
+                <div>
+                    <h1>NeonLedger</h1>
+                    <p>Futuristic Personal Finance</p>
+                </div>
+            </div>
+
+            <div class="summary">
+                <div class="card">
+                    <div class="title">Cash Balance</div>
+                    <div class="value" id="cash-balance">Rp0</div>
+                </div>
+                <div class="card">
+                    <div class="title">Digital Balance</div>
+                    <div class="value" id="digital-balance">Rp0</div>
+                </div>
+                <div class="big-total card">
+                    <div class="title">Total Aset</div>
+                    <div class="value" id="total-asset">Rp0</div>
+                    <div class="muted" id="summary-earn-exp">Income: Rp0 • Expense: Rp0</div>
+                </div>
+            </div>
+
+            <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center">
+                <strong>Accounts</strong>
+                <div>
+                    <button class="btn" id="btn-add-account"><i class="fa-solid fa-plus"></i></button>
+                </div>
+            </div>
+
+            <div class="account-list" id="account-list">
+                <!-- accounts injected -->
+            </div>
+
+            <div class="controls">
+                <button class="btn ghost" id="btn-export"><i class="fa-solid fa-file-csv"></i> Export CSV</button>
+                <button class="btn" id="btn-upload"><i class="fa-solid fa-upload"></i> Upload Nota</button>
+            </div>
+
+        </aside>
+
+        <main class="main">
+            <div class="topbar">
+                <div style="display:flex;gap:10px;align-items:center;flex:1">
+                    <div style="min-width:260px;" class="panel">
+                        <form id="tx-form" class="row">
+                            <select id="tx-type" class="input">
+                <option value="income">Pemasukan</option>
+                <option value="expense">Pengeluaran</option>
+                <option value="transfer">Transfer</option>
+              </select>
+                            <select id="tx-source" class="input"></select>
+                            <select id="tx-dest" class="input" style="display:none"></select>
+                            <input type="text" id="tx-amount" class="input" placeholder="Jumlah (contoh: 50000)" />
+                            <select id="tx-category" class="input">
+                <option value="Gaji">Gaji</option>
+                <option value="Makanan">Makanan</option>
+                <option value="Transportasi">Transportasi</option>
+                <option value="Belanja">Belanja</option>
+                <option value="Lainnya">Lainnya</option>
+              </select>
+                            <input type="text" id="tx-desc" class="input" placeholder="Deskripsi (opsional)" />
+                            <button class="btn primary" type="submit"><i class="fa-solid fa-paper-plane"></i> Submit</button>
+                        </form>
+                    </div>
+
+                    <div style="display:flex;gap:10px;align-items:center">
+                        <div class="panel" style="padding:10px;min-width:220px">
+                            <div style="font-size:12px;color:var(--muted)">Quick Filters</div>
+                            <div style="display:flex;gap:8px;margin-top:8px">
+                                <button id="filter-all" class="btn">All</button>
+                                <button id="filter-income" class="btn green">Income</button>
+                                <button id="filter-expense" class="btn red">Expense</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:10px;align-items:center;">
+                    <div class="panel" style="min-width:220px;display:flex;flex-direction:column;gap:8px">
+                        <div style="font-size:12px;color:var(--muted)">30 days</div>
+                        <canvas id="lineChart" style="height:70px"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid">
+                <div>
+                    <div class="panel">
+                        <div style="display:flex;justify-content:space-between;align-items:center">
+                            <strong>Riwayat Transaksi</strong>
+                            <div style="display:flex;gap:8px">
+                                <input type="date" id="filter-date-from" class="input" />
+                                <input type="date" id="filter-date-to" class="input" />
+                                <select id="filter-source" class="input"><option value="">Semua Sumber</option></select>
+                                <button id="apply-filters" class="btn">Apply</button>
+                            </div>
+                        </div>
+
+                        <div class="tx-list" id="tx-list"></div>
+                        <div style="display:flex;justify-content:space-between;margin-top:8px">
+                            <div id="tx-summary" class="muted">Total Income: Rp0 • Total Expense: Rp0</div>
+                            <div>
+                                <button id="btn-clear" class="btn ghost">Clear All</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <footer>Made with <span style="color:var(--accent)">❤</span> • NeonLedger</footer>
+                </div>
+
+                <div>
+                    <div class="panel" style="margin-bottom:12px">
+                        <strong>Pengeluaran per Kategori</strong>
+                        <canvas id="pieChart" style="height:260px"></canvas>
+                    </div>
+
+                    <div class="panel">
+                        <strong>Upload Nota / Struk</strong>
+                        <div style="margin-top:10px;display:flex;gap:8px;align-items:center">
+                            <input type="file" id="receipt-file" accept="image/*" />
+                            <button id="btn-ocr" class="btn">Scan OCR</button>
+                        </div>
+                        <div id="ocr-result" style="margin-top:10px;color:var(--muted)"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- modal for add account -->
+    <div class="modal" id="modal-account">
+        <div class="dialog">
+            <h3>Tambah Akun</h3>
+            <form id="account-form" style="display:grid;gap:8px;margin-top:12px">
+                <select id="account-type" class="input">
+          <option value="cash">Cash (Tunai)</option>
+          <option value="digital">Digital (E-wallet / Bank)</option>
+        </select>
+                <input id="account-name" class="input" placeholder="Nama akun, misal: GoPay atau BCA" />
+                <input id="account-balance" class="input" placeholder="Saldo awal (misal: 100000)" />
+                <div style="display:flex;gap:8px;justify-content:flex-end">
+                    <button type="button" class="btn" id="modal-cancel">Cancel</button>
+                    <button class="btn primary" type="submit">Tambah</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // --- Utilities ---
+        const fmt = (n) => {
+            if (n === 0 || !n) return 'Rp0';
+            return 'Rp' + Number(n).toLocaleString('id-ID')
+        }
+        const uid = () => 'id_' + Math.random().toString(36).slice(2, 9);
+
+        // --- Storage keys ---
+        const KEY_ACCOUNTS = 'neon_accounts_v1';
+        const KEY_TX = 'neon_tx_v1';
+
+        // --- Initial load ---
+        let accounts = JSON.parse(localStorage.getItem(KEY_ACCOUNTS) || 'null') || [{
+            id: uid(),
+            type: 'cash',
+            name: 'Dompet',
+            balance: 100000
+        }, {
+            id: uid(),
+            type: 'digital',
+            name: 'GoPay',
+            balance: 250000
+        }];
+        let transactions = JSON.parse(localStorage.getItem(KEY_TX) || 'null') || [];
+
+        function saveAll() {
+            localStorage.setItem(KEY_ACCOUNTS, JSON.stringify(accounts));
+            localStorage.setItem(KEY_TX, JSON.stringify(transactions))
+        }
+
+        // --- DOM refs ---
+        const accountList = document.getElementById('account-list');
+        const cashBalanceEl = document.getElementById('cash-balance');
+        const digitalBalanceEl = document.getElementById('digital-balance');
+        const totalAssetEl = document.getElementById('total-asset');
+        const summaryEarnExp = document.getElementById('summary-earn-exp');
+        const accountForm = document.getElementById('account-form');
+        const modalAccount = document.getElementById('modal-account');
+        const btnAddAccount = document.getElementById('btn-add-account');
+        const filterSource = document.getElementById('filter-source');
+
+        const txForm = document.getElementById('tx-form');
+        const txType = document.getElementById('tx-type');
+        const txSource = document.getElementById('tx-source');
+        const txDest = document.getElementById('tx-dest');
+        const txAmount = document.getElementById('tx-amount');
+        const txCategory = document.getElementById('tx-category');
+        const txDesc = document.getElementById('tx-desc');
+
+        const txList = document.getElementById('tx-list');
+        const txSummary = document.getElementById('tx-summary');
+
+        const pieCtx = document.getElementById('pieChart').getContext('2d');
+        const lineCtx = document.getElementById('lineChart').getContext('2d');
+
+        // Charts
+        let pieChart, lineChart;
+
+        // --- Render accounts ---
+        function renderAccounts() {
+            accountList.innerHTML = '';
+            txSource.innerHTML = '';
+            txDest.innerHTML = '';
+            filterSource.innerHTML = '<option value="">Semua Sumber</option>';
+            accounts.forEach(acc => {
+                const div = document.createElement('div');
+                div.className = 'account-item';
+                const left = document.createElement('div');
+                left.className = 'acct-left';
+                const ico = document.createElement('div');
+                ico.className = 'acct-ico';
+                ico.style.background = acc.type === 'cash' ? 'linear-gradient(135deg,#2ed57322,#00d4ff11)' : 'linear-gradient(135deg,#00d4ff22,#2ed57311)';
+                ico.innerHTML = acc.type === 'cash' ? '<i class="fa-solid fa-bills"></i>' : '<i class="fa-solid fa-credit-card"></i>';
+                const meta = document.createElement('div');
+                meta.className = 'acct-meta';
+                meta.innerHTML = `<div class="name">${acc.name}</div><div class="type muted">${acc.type}</div>`;
+                left.appendChild(ico);
+                left.appendChild(meta);
+                const right = document.createElement('div');
+                right.innerHTML = `<div style="text-align:right"><div class="value">${fmt(acc.balance)}</div><div class="muted" style="font-size:12px">ID: ${acc.id.slice(-6)}</div></div>`;
+                div.appendChild(left);
+                div.appendChild(right);
+                accountList.appendChild(div);
+
+                const op = document.createElement('option');
+                op.value = acc.id;
+                op.textContent = acc.name + ' (' + acc.type + ')';
+                txSource.appendChild(op);
+                txDest.appendChild(op.cloneNode(true));
+                const op2 = op.cloneNode(true);
+                filterSource.appendChild(op2);
+            });
+            updateBalances();
+        }
+
+        function updateBalances() {
+            const cash = accounts.filter(a => a.type === 'cash').reduce((s, a) => s + a.balance, 0);
+            const digital = accounts.filter(a => a.type === 'digital').reduce((s, a) => s + a.balance, 0);
+            const earn = transactions.filter(t => t.type === 'income').reduce((s, t) => s + Math.abs(t.amount), 0);
+            const expense = transactions.filter(t => t.type === 'expense').reduce((s, t) => s + Math.abs(t.amount), 0);
+            cashBalanceEl.textContent = fmt(cash);
+            digitalBalanceEl.textContent = fmt(digital);
+            totalAssetEl.textContent = fmt(cash + digital);
+            summaryEarnExp.textContent = `Income: ${fmt(earn)} • Expense: ${fmt(expense)}`;
+            txSummary.textContent = `Total Income: ${fmt(earn)} • Total Expense: ${fmt(expense)}`;
+            saveAll();
+            renderTransactions();
+            updateCharts();
+        }
+
+        // --- Transactions ---
+        function renderTransactions(filter = {}) {
+            txList.innerHTML = '';
+            const items = transactions.slice().reverse().filter(t => {
+                if (filter.type && t.type !== filter.type) return false;
+                if (filter.source && t.source !== filter.source) return false;
+                if (filter.from) {
+                    if (new Date(t.date) < new Date(filter.from)) return false
+                }
+                if (filter.to) {
+                    if (new Date(t.date) > new Date(filter.to)) return false
+                }
+                return true;
+            });
+            items.forEach(t => {
+                const div = document.createElement('div');
+                div.className = 'tx';
+                const meta = document.createElement('div');
+                meta.className = 'meta';
+                const ico = document.createElement('div');
+                ico.style.width = '40px';
+                ico.style.textAlign = 'center';
+                if (t.type === 'income') ico.innerHTML = '<i class="fa-solid fa-arrow-up"></i>';
+                else if (t.type === 'expense') ico.innerHTML = '<i class="fa-solid fa-arrow-down"></i>';
+                else ico.innerHTML = '<i class="fa-solid fa-exchange-alt"></i>';
+                const details = document.createElement('div');
+                details.innerHTML = `<div style="font-weight:600">${t.category} • ${t.description||''}</div><div class="muted" style="font-size:12px">${new Date(t.date).toLocaleString()}</div>`;
+                meta.appendChild(ico);
+                meta.appendChild(details);
+                const right = document.createElement('div');
+                let amtClass = 'amt';
+                if (t.type === 'expense') amtClass += ' red';
+                if (t.type === 'income') amtClass += ' green';
+                right.innerHTML = `<div class="${amtClass}">${t.type==='expense'?'-':''}${fmt(t.amount)}</div><div class="muted" style="font-size:12px">${getAccountName(t.source)}${t.type==='transfer'? ' → ' + getAccountName(t.destination):''}</div>`;
+                div.appendChild(meta);
+                div.appendChild(right);
+                txList.appendChild(div);
+            });
+        }
+
+        function getAccountName(id) {
+            const a = accounts.find(x => x.id === id);
+            return a ? a.name : 'Unknown'
+        }
+
+        // --- handle form submit ---
+        txForm.addEventListener('submit', e => {
+            e.preventDefault();
+            const type = txType.value;
+            const source = txSource.value;
+            const dest = txDest.value;
+            const amount = Math.abs(Number(txAmount.value) || 0);
+            if (!amount || amount <= 0) {
+                alert('Masukkan jumlah yang valid');
+                return
+            }
+            const category = txCategory.value;
+            const description = txDesc.value;
+            const date = new Date().toISOString();
+
+            if (type === 'transfer') {
+                if (source === dest) {
+                    alert('Pilih akun tujuan yang berbeda');
+                    return
+                }
+                const srcAcc = accounts.find(a => a.id === source);
+                const dstAcc = accounts.find(a => a.id === dest);
+                if (!srcAcc || !dstAcc) {
+                    alert('Akun tidak valid');
+                    return
+                }
+                if (srcAcc.balance < amount) {
+                    alert('Saldo tidak cukup pada sumber');
+                    return
+                }
+                srcAcc.balance -= amount;
+                dstAcc.balance += amount;
+                const txOut = {
+                    id: uid(),
+                    type: 'transfer',
+                    amount: amount,
+                    source: source,
+                    destination: dest,
+                    category: category,
+                    description: description,
+                    date: date
+                };
+                transactions.push(txOut);
+            } else if (type === 'expense') {
+                const srcAcc = accounts.find(a => a.id === source);
+                if (!srcAcc) {
+                    alert('Akun tidak valid');
+                    return
+                }
+                if (srcAcc.balance < amount) {
+                    alert('Saldo tidak cukup');
+                    return
+                }
+                srcAcc.balance -= amount;
+                transactions.push({
+                    id: uid(),
+                    type: 'expense',
+                    amount: amount,
+                    source: source,
+                    category: category,
+                    description: description,
+                    date: date
+                });
+            } else {
+                const srcAcc = accounts.find(a => a.id === source);
+                if (!srcAcc) {
+                    alert('Akun tidak valid');
+                    return
+                }
+                srcAcc.balance += amount;
+                transactions.push({
+                    id: uid(),
+                    type: 'income',
+                    amount: amount,
+                    source: source,
+                    category: category,
+                    description: description,
+                    date: date
+                });
+            }
+            txAmount.value = '';
+            txDesc.value = '';
+            renderAccounts();
+        });
+
+        txType.addEventListener('change', () => {
+            if (txType.value === 'transfer') txDest.style.display = 'inline-block';
+            else txDest.style.display = 'none';
+        });
+
+        // --- account modal ---
+        btnAddAccount.addEventListener('click', () => {
+            modalAccount.classList.add('show')
+        });
+        document.getElementById('modal-cancel').addEventListener('click', () => {
+            modalAccount.classList.remove('show')
+        });
+
+        accountForm.addEventListener('submit', e => {
+            e.preventDefault();
+            const type = document.getElementById('account-type').value;
+            const name = document.getElementById('account-name').value.trim() || (type === 'cash' ? 'Dompet' : 'Digital');
+            const balance = Math.max(0, Number(document.getElementById('account-balance').value) || 0);
+            accounts.push({
+                id: uid(),
+                type,
+                name,
+                balance
+            });
+            modalAccount.classList.remove('show');
+            renderAccounts();
+        });
+
+        // --- filters ---
+        document.getElementById('filter-all').addEventListener('click', () => renderTransactions());
+        document.getElementById('filter-income').addEventListener('click', () => renderTransactions({
+            type: 'income'
+        }));
+        document.getElementById('filter-expense').addEventListener('click', () => renderTransactions({
+            type: 'expense'
+        }));
+
+        document.getElementById('apply-filters').addEventListener('click', () => {
+            const from = document.getElementById('filter-date-from').value;
+            const to = document.getElementById('filter-date-to').value;
+            const src = filterSource.value;
+            renderTransactions({
+                from: from || null,
+                to: to || null,
+                source: src || null
+            });
+        });
+
+        // --- export CSV ---
+        document.getElementById('btn-export').addEventListener('click', () => {
+            if (!transactions.length) {
+                alert('Tidak ada transaksi untuk diexport');
+                return
+            }
+            const rows = [
+                ['id', 'date', 'type', 'amount', 'source', 'destination', 'category', 'description']
+            ];
+            transactions.forEach(t => rows.push([t.id, t.date, t.type, t.amount, t.source || '', t.destination || '', t.category || '', (t.description || '').replace(/\n/g, ' ')]));
+            const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+            const blob = new Blob([csv], {
+                type: 'text/csv'
+            });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'transactions.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        // --- clear all ---
+        document.getElementById('btn-clear').addEventListener('click', () => {
+            if (!confirm('Hapus semua akun dan transaksi?')) return;
+            accounts = [];
+            transactions = [];
+            saveAll();
+            location.reload();
+        });
+
+        // --- OCR upload ---
+        const receiptFile = document.getElementById('receipt-file');
+        const btnOcr = document.getElementById('btn-ocr');
+        const ocrResult = document.getElementById('ocr-result');
+
+        btnOcr.addEventListener('click', async() => {
+            const file = receiptFile.files[0];
+            if (!file) {
+                alert('Pilih file gambar terlebih dahulu');
+                return
+            }
+            ocrResult.textContent = 'Scanning... (this may take a few seconds)';
+            try {
+                const worker = Tesseract.createWorker({
+                    logger: m => console.log(m)
+                });
+                await worker.load();
+                await worker.loadLanguage('eng');
+                await worker.initialize('eng');
+                const {
+                    data: {
+                        text
+                    }
+                } = await worker.recognize(file);
+                await worker.terminate();
+                ocrResult.textContent = 'Detected text snippet:\n' + text.slice(0, 300);
+                // try to extract total number by looking for keywords
+                const matches = text.match(/(total|subtotal|amount|jumlah|grand total|total bayar)[:\s]*([\d.,]+)/i);
+                let detected = 0;
+                if (matches && matches[2]) {
+                    detected = Number(matches[2].replace(/[.,]/g, ''));
+                } else {
+                    // fallback: find all numbers and pick largest
+                    const nums = (text.match(/[\d.,]{3,}/g) || []).map(s => Number(s.replace(/[.,]/g, '')));
+                    if (nums.length) detected = Math.max(...nums);
+                }
+                if (detected > 0) {
+                    const source = prompt('Pilih ID akun sumber (masukkan ID atau biarkan kosong untuk pilih pertama):\n' + accounts.map(a => a.id + ' - ' + a.name).join('\n')) || accounts[0].id;
+                    const acc = accounts.find(a => a.id === source);
+                    if (!acc) {
+                        alert('Akun tidak ditemukan');
+                        return
+                    }
+                    if (acc.balance < detected) {
+                        if (!confirm('Saldo pada akun kurang namun Anda ingin tetap mencatat pengeluaran?')) return
+                    }
+                    acc.balance -= detected;
+                    transactions.push({
+                        id: uid(),
+                        type: 'expense',
+                        amount: detected,
+                        source: acc.id,
+                        category: 'Belanja',
+                        description: 'Auto OCR',
+                        date: new Date().toISOString()
+                    });
+                    ocrResult.textContent += '\nDetected total: ' + fmt(detected) + '. Transaction recorded to ' + acc.name;
+                    renderAccounts();
+                } else {
+                    ocrResult.textContent += '\nCould not detect numeric total. Please enter manually.';
+                }
+            } catch (err) {
+                console.error(err);
+                ocrResult.textContent = 'OCR error: ' + err.message
+            }
+        });
+
+        // --- Charts logic ---
+        function updateCharts() {
+            // pie chart for expense by category
+            const expenseTx = transactions.filter(t => t.type === 'expense');
+            const byCat = {};
+            expenseTx.forEach(t => {
+                byCat[t.category] = (byCat[t.category] || 0) + t.amount
+            });
+            const labels = Object.keys(byCat);
+            const data = labels.map(l => byCat[l]);
+            if (pieChart) pieChart.destroy();
+            pieChart = new Chart(pieCtx, {
+                type: 'pie',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data
+                    }]
+                },
+                options: {
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+
+            // line chart: past 30 days income vs expense
+            const days = 30;
+            const now = new Date();
+            const labelsLine = [];
+            const incData = [];
+            const expData = [];
+            for (let i = days - 1; i >= 0; i--) {
+                const d = new Date(now);
+                d.setDate(now.getDate() - i);
+                labelsLine.push(d.toLocaleDateString());
+                incData.push(0);
+                expData.push(0)
+            }
+            transactions.forEach(t => {
+                const dt = new Date(t.date);
+                const idx = labelsLine.findIndex(l => l === dt.toLocaleDateString());
+                if (idx >= 0) {
+                    if (t.type === 'income') incData[idx] += t.amount;
+                    if (t.type === 'expense') expData[idx] += t.amount
+                }
+            });
+            if (lineChart) lineChart.destroy();
+            lineChart = new Chart(lineCtx, {
+                type: 'line',
+                data: {
+                    labels: labelsLine,
+                    datasets: [{
+                        label: 'Income',
+                        data: incData,
+                        fill: false,
+                        borderWidth: 2
+                    }, {
+                        label: 'Expense',
+                        data: expData,
+                        fill: false,
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    elements: {
+                        point: {
+                            radius: 0
+                        }
+                    },
+                    scales: {
+                        x: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- particles background ---
+        (function() {
+            const canvas = document.getElementById('particles');
+            const ctx = canvas.getContext('2d');
+            let w, h, particles = [];
+            const opts = {
+                count: 80
+            };
+
+            function resize() {
+                w = canvas.width = innerWidth;
+                h = canvas.height = innerHeight;
+                particles = [];
+                for (let i = 0; i < opts.count; i++) particles.push({
+                    x: Math.random() * w,
+                    y: Math.random() * h,
+                    r: Math.random() * 1.8 + 0.3,
+                    vx: (Math.random() - 0.5) * 0.2,
+                    vy: (Math.random() - 0.5) * 0.2
+                })
+            }
+            addEventListener('resize', resize);
+            resize();
+
+            function anim() {
+                ctx.clearRect(0, 0, w, h);
+                particles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    if (p.x < 0) p.x = w;
+                    if (p.x > w) p.x = 0;
+                    if (p.y < 0) p.y = h;
+                    if (p.y > h) p.y = 0;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(0,212,255,0.06)';
+                    ctx.fill();
+                });
+                requestAnimationFrame(anim)
+            }
+            anim();
+        })();
+
+        // --- initial render ---
+        renderAccounts();
+
+        // --- responsive niceties ---
+        // allow tapping account to quick fill source
+        accountList.addEventListener('click', e => {
+            const node = e.target.closest('.account-item');
+            if (!node) return;
+            const idx = Array.from(accountList.children).indexOf(node);
+            if (idx < 0) return;
+            const acc = accounts[idx];
+            txSource.value = acc.id;
+            alert('Account ' + acc.name + ' selected as source for quick entry.');
+        });
+
+        // update charts every 2s for live feel
+        setInterval(updateBalances, 1800);
+    </script>
+</body>
+
+</html>
